@@ -1,0 +1,2 @@
+modele	trait	N	SNP	p_valides	imputes	lambda	seuil	Bonferroni	FDR	min_BH	minimum	P
+FarmCPU	SDW_ratio	259	36481	36480	0	1.10977542298469	1.37057646446095e-06	4	5	0.000823352680699054	15_17567577	2.25693561223391e-08

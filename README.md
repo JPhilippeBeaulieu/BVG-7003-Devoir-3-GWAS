@@ -130,44 +130,239 @@ fit <- MVP(
 - **mod** vaut FarmCPU. Le modèle alterne entre des tests à effets fixes et la sélection de marqueurs associés servant de covariables. **CV.FarmCPU** ajoute les trois axes d’ACP.
 - Le script extrait les effets, erreurs types et valeurs p de `fit$farmcpu.results`, vérifie l’ordre des SNP puis produit ses propres tableaux et figures.
 
-## 5. Vérifier les résultats attendus
+## 5. Visualisation et interprétation des résultats
 
-| Étape | Résultat de référence |
+### 5.1. Résultats attendus
+
+L'analyse d'association pangénomique (GWAS) a été réalisée avec le modèle FarmCPU sur les 20 chromosomes du soja, en intégrant les trois premières composantes principales de l'ACP comme covariables afin de tenir compte de la structure de population.
+
+Le caractère étudié correspond au rapport entre la masse sèche des parties aériennes des plantes inoculées et celle des plantes fertilisées (SDWi/SDWf).
+
+Les résultats attendus après l'exécution du script sont présentés dans le tableau suivant.
+
+| Paramètre | Résultat |
 |---|---:|
-| Individus avec un ratio disponible | 259 sur 281 |
-| SNP conservés sur les 20 chromosomes | 36 481 sur 78 453 |
-| Valeurs p exploitables | 36 480 |
-| SNP significatifs avec Bonferroni | 4 |
-| SNP significatifs avec la FDR de Benjamini-Hochberg | 5 |
+| Nombre initial d'individus phénotypés | 281 |
+| Nombre d'individus retenus | 259 |
+| Nombre d'individus exclus pour données phénotypiques manquantes | 22 |
+| Nombre de chromosomes analysés | 20 |
+| Nombre initial de SNP | 78 453 |
+| Nombre de SNP après contrôle qualité | 36 481 |
+| Nombre de valeurs p valides | 36 480 |
+| Seuil de significativité de Bonferroni | 1,37 × 10⁻⁶ |
+| SNP significatifs après correction de Bonferroni | 4 |
+| SNP significatifs après correction FDR | 5 |
+| Facteur d'inflation génomique (λ) | 1,110 |
 
-Le [marqueur 17_4062323](resultats_SDW_FarmCPU/sans_p.tsv) n’a pas de valeur p finie. Il est exclu des figures, mais les corrections utilisent les 36 481 marqueurs soumis. Le marqueur voisin 17_4062322 possède une valeur p valide.
+Le marqueur `17_4062323` n'a pas produit de valeur p finie lors de l'analyse. Il a été exclu des représentations graphiques, mais conservé dans le nombre total de tests utilisé pour les corrections statistiques.
 
-### Diagramme de Manhattan
+Les résultats détaillés sont disponibles dans les fichiers suivants :
 
-![Diagramme de Manhattan de SDWi/SDWf sur les 20 chromosomes](resultats_SDW_FarmCPU/Manhattan.png)
+- [Résumé de l'analyse](resultats_SDW_FarmCPU/resume.tsv)
+- [Résultats du contrôle qualité](resultats_SDW_FarmCPU/controle.tsv)
+- [Résultats de l'ensemble des associations valides](resultats_SDW_FarmCPU/associations.tsv)
+- [Liste des SNP significatifs](resultats_SDW_FarmCPU/significatifs.tsv)
+- [Marqueur sans valeur p valide](resultats_SDW_FarmCPU/sans_p.tsv)
 
-Chaque point situe un SNP selon sa position chromosomique et la hauteur −log10(p). Plus la valeur p brute est faible, plus le point est haut. La ligne rouge correspond à 0,05 / 36 481 ≈ 1,37 × 10⁻⁶, soit 5,86 sur l’axe vertical. Les quatre points rouges dépassent ce seuil. Le point orange du chromosome 13 passe uniquement la correction FDR.
+### 5.2. Diagramme de Manhattan
 
-| SNP (chromosome_position) | p brute | p Bonferroni | p ajustée BH |
-|---|---:|---:|---:|
-| 15_17567577 | 2,26 × 10⁻⁸ | 0,000823 | 0,000823 |
-| 17_4062322 | 1,14 × 10⁻⁷ | 0,00416 | 0,00208 |
-| 7_32115284 | 3,46 × 10⁻⁷ | 0,01262 | 0,00317 |
-| 16_3895332 | 3,47 × 10⁻⁷ | 0,01267 | 0,00317 |
-| 13_32628970 | 2,60 × 10⁻⁶ | 0,09502 | 0,01900 |
+Le diagramme de Manhattan permet de visualiser la distribution des associations statistiques entre les marqueurs génétiques et le caractère phénotypique étudié à l'échelle du génome.
 
-Bonferroni limite à 5 % le risque d’obtenir au moins un faux positif dans la famille de tests. Benjamini-Hochberg (BH) vise à contrôler à 5 % la proportion moyenne de fausses découvertes parmi les rejets sous ses hypothèses de dépendance. Les deux corrections sont appliquées séparément aux mêmes valeurs p brutes. Les quatre SNP retenus par Bonferroni figurent parmi les cinq retenus par BH.
+![Diagramme de Manhattan du ratio SDWi/SDWf](resultats_SDW_FarmCPU/Manhattan.png)
 
-[Résumé](resultats_SDW_FarmCPU/resume.tsv) · [SNP significatifs](resultats_SDW_FarmCPU/significatifs.tsv) · [Tableau des associations](resultats_SDW_FarmCPU/associations.tsv)
+*Figure 1. Diagramme de Manhattan représentant les associations entre les SNP et le ratio SDWi/SDWf obtenues avec le modèle FarmCPU sur les 20 chromosomes du soja.*
 
-### Diagramme quantile-quantile (QQ)
+#### Comment lire le diagramme de Manhattan ?
 
-![Comparaison des valeurs p attendues et observées](resultats_SDW_FarmCPU/QQ.png)
+- **Axe des abscisses (X)** : position physique des SNP sur les 20 chromosomes du soja.
+- **Axe des ordonnées (Y)** : transformation logarithmique négative des valeurs p, soit −log₁₀(p).
+- **Points bleus et verts** : SNP répartis sur les chromosomes, dont les couleurs alternent afin de faciliter la lecture.
+- **Ligne horizontale rouge pointillée** : seuil de significativité après correction de Bonferroni.
+- **Points rouges** : SNP significatifs après correction de Bonferroni.
+- **Points orange** : SNP significatifs uniquement après correction FDR.
 
-La diagonale indique les quantiles attendus en l’absence d’association. Une élévation généralisée suggère un excès de petites valeurs p. Un écart concentré à droite peut signaler quelques associations fortes. La bande ponctuelle à 95 % reste indicative, car les SNP voisins peuvent être corrélés.
+Chaque point représente un marqueur génétique. Plus un point est élevé sur le graphique, plus sa valeur p est faible et plus l'évidence statistique d'une association avec le caractère étudié est importante.
 
-Le facteur d’inflation λ compare la médiane des statistiques χ² obtenues à partir des p brutes à la médiane théorique à un degré de liberté. Ici, **λ = 1,110** indique une légère inflation centrale. Une structure résiduelle ou de nombreux petits effets génétiques peuvent y contribuer. Le QQ sert au diagnostic. Les corrections multiples ne suppriment pas une éventuelle confusion liée à la structure de population.
+#### Détermination du seuil de significativité
 
+Une GWAS implique la réalisation simultanée de plusieurs milliers de tests statistiques. L'utilisation d'un seuil de significativité de 0,05 sans correction entraînerait un risque important de détecter des associations faussement positives.
+
+Deux méthodes de correction pour les tests multiples ont donc été appliquées.
+
+**Correction de Bonferroni**
+
+La correction de Bonferroni vise à contrôler la probabilité d'obtenir au moins un faux positif parmi l'ensemble des tests réalisés.
+
+Le seuil de significativité est calculé en divisant le niveau de risque α par le nombre total de marqueurs soumis à l'analyse.
+
+$$
+P_{seuil} = \frac{\alpha}{m}
+$$
+
+Dans cette analyse :
+
+$$
+P_{seuil} = \frac{0,05}{36481} \approx 1,37 \times 10^{-6}
+$$
+
+Après transformation logarithmique :
+
+$$
+-\log_{10}(1,37 \times 10^{-6}) \approx 5,86
+$$
+
+Les SNP situés au-dessus de la ligne horizontale rouge, à une hauteur de 5,86, sont donc considérés comme significatifs après correction de Bonferroni.
+
+**Correction FDR (False Discovery Rate)**
+
+La méthode de Benjamini-Hochberg (BH) vise à contrôler la proportion moyenne de faux positifs parmi les associations déclarées significatives.
+
+Cette méthode est généralement moins conservatrice que la correction de Bonferroni et peut permettre de détecter davantage d'associations génétiques.
+
+Dans cette analyse, les SNP présentant une valeur p ajustée par la méthode de Benjamini-Hochberg inférieure ou égale à 0,05 sont considérés comme significatifs selon la FDR.
+
+Les deux corrections ont été appliquées séparément aux mêmes valeurs p brutes.
+
+#### Interprétation des résultats obtenus
+
+Le diagramme de Manhattan révèle cinq SNP significativement associés au ratio SDWi/SDWf après correction FDR, répartis sur les chromosomes 7, 13, 15, 16 et 17.
+
+Parmi ces cinq marqueurs, quatre demeurent significatifs après application de la correction plus conservatrice de Bonferroni.
+
+Le signal d'association le plus important est observé sur le chromosome 15, à la position 17 567 577 pb, avec une valeur p brute de 2,26 × 10⁻⁸. Ce marqueur présente la plus forte évidence statistique d'association avec le caractère étudié parmi les SNP analysés.
+
+La présence de signaux d'association sur plusieurs chromosomes est compatible avec une architecture génétique polygénique du caractère. Toutefois, ces résultats ne permettent pas à eux seuls de démontrer cette architecture génétique ni d'établir une relation causale entre les marqueurs identifiés et la fixation symbiotique de l'azote.
+
+Le SNP situé sur le chromosome 13 demeure significatif uniquement après correction FDR. Ce résultat illustre l'influence de la méthode de correction pour les tests multiples sur le nombre d'associations détectées.
+
+### 5.3. Identification des SNP significatifs
+
+Les cinq SNP significatifs après correction FDR sont présentés ci-dessous, en ordre croissant de valeur p brute.
+
+| SNP | Chromosome | Position (pb) | Valeur p brute | Bonferroni | FDR (BH) |
+|---|---:|---:|---:|---:|---:|
+| 15_17567577 | 15 | 17 567 577 | 2,26 × 10⁻⁸ | 0,000823 | 0,000823 |
+| 17_4062322 | 17 | 4 062 322 | 1,14 × 10⁻⁷ | 0,00416 | 0,00208 |
+| 7_32115284 | 7 | 32 115 284 | 3,46 × 10⁻⁷ | 0,01262 | 0,00317 |
+| 16_3895332 | 16 | 3 895 332 | 3,47 × 10⁻⁷ | 0,01267 | 0,00317 |
+| 13_32628970 | 13 | 32 628 970 | 2,60 × 10⁻⁶ | 0,09502 | 0,01900 |
+
+Les quatre premiers SNP sont significatifs selon les deux méthodes de correction. Le marqueur `13_32628970` présente une valeur p ajustée de 0,09502 avec Bonferroni et de 0,01900 avec la FDR.
+
+Les cinq marqueurs représentent des loci d'intérêt pour des analyses génétiques et fonctionnelles complémentaires.
+
+### 5.4. Diagramme quantile-quantile (QQ plot)
+
+Le diagramme quantile-quantile permet d'évaluer la distribution des valeurs p observées par rapport à leur distribution théorique attendue sous l'hypothèse nulle d'absence d'association génétique.
+
+Il constitue un outil de diagnostic permettant d'évaluer la calibration des statistiques de test et de détecter une éventuelle inflation ou déflation de celles-ci.
+
+![Diagramme QQ du ratio SDWi/SDWf](resultats_SDW_FarmCPU/QQ.png)
+
+*Figure 2. Diagramme quantile-quantile comparant les valeurs −log₁₀(p) observées et attendues pour le ratio SDWi/SDWf avec le modèle FarmCPU.*
+
+#### Comment lire le diagramme QQ ?
+
+- **Axe des abscisses (X)** : valeurs −log₁₀(p) attendues sous l'hypothèse nulle.
+- **Axe des ordonnées (Y)** : valeurs −log₁₀(p) observées lors de la GWAS.
+- **Ligne diagonale rouge** : concordance théorique entre les valeurs observées et attendues.
+- **Points bleus** : distribution des valeurs p observées.
+- **Bande bleu pâle** : intervalle de confiance ponctuel théorique à 95 % sous l'hypothèse d'indépendance des tests.
+
+Cette bande doit être interprétée avec prudence, puisque les marqueurs génétiques peuvent être corrélés en raison du déséquilibre de liaison (LD).
+
+Les différentes situations pouvant être observées sont présentées dans le tableau suivant.
+
+| Observation | Interprétation possible |
+|---|---|
+| Les points suivent approximativement la diagonale | Bonne concordance entre les distributions observée et attendue |
+| Les points dévient globalement au-dessus de la diagonale | Inflation des statistiques de test |
+| Les points dévient globalement sous la diagonale | Déflation des statistiques de test ou modèle trop conservateur |
+| Une déviation importante apparaît uniquement dans la partie supérieure droite | Présence potentielle d'associations génétiques véritables |
+
+#### Facteur d'inflation génomique (λ)
+
+Le facteur d'inflation génomique permet de quantifier l'écart entre les statistiques de test observées et celles attendues sous l'hypothèse nulle.
+
+Il est calculé à partir du rapport entre la médiane des statistiques du chi carré observées et la médiane théorique d'une distribution du chi carré à un degré de liberté.
+
+$$
+\lambda = \frac{\mathrm{médiane}(\chi^2_{observé})}{\mathrm{médiane}(\chi^2_{attendu})}
+$$
+
+| Valeur de λ | Interprétation générale |
+|---|---|
+| λ ≈ 1 | Absence d'inflation ou de déflation importante |
+| λ > 1 | Inflation des statistiques de test |
+| λ < 1 | Déflation des statistiques de test |
+
+Le facteur d'inflation génomique obtenu dans cette analyse est de :
+
+$$
+\lambda = 1,110
+$$
+
+#### Interprétation des résultats obtenus
+
+Le diagramme QQ montre que la distribution des valeurs p observées suit approximativement la distribution théorique attendue sous l'hypothèse nulle pour une grande partie des marqueurs.
+
+Une déviation vers le haut est toutefois observable dans la partie supérieure droite du graphique. Cette déviation indique la présence d'un excès de faibles valeurs p par rapport aux valeurs attendues sous l'hypothèse nulle et pourrait refléter de véritables associations génétiques avec le caractère étudié.
+
+Le facteur d'inflation génomique de 1,110 indique une légère inflation des statistiques de test.
+
+Plusieurs facteurs peuvent expliquer cette observation :
+
+- Une structure de population résiduelle.
+- Des relations de parenté entre certaines accessions.
+- Une architecture génétique polygénique du caractère.
+- La présence de valeurs phénotypiques extrêmes.
+- Une calibration imparfaite du modèle statistique.
+
+L'intégration des trois premières composantes principales de l'ACP vise à limiter les effets de la structure de population. Cependant, le diagramme QQ ne permet pas, à lui seul, de confirmer l'élimination complète des facteurs de confusion.
+
+Les corrections de Bonferroni et FDR permettent de contrôler les erreurs liées à la réalisation de tests multiples. Elles ne corrigent pas directement une éventuelle inflation des statistiques de test attribuable à la structure de population ou à une mauvaise spécification du modèle.
+
+Les associations significatives doivent donc être interprétées avec prudence et faire l'objet d'analyses de validation complémentaires.
+
+### 5.5. Interprétation des effets alléliques
+
+En complément des valeurs p, l'analyse GWAS permet d'estimer l'effet associé à chaque marqueur sur le caractère phénotypique étudié.
+
+Le script utilise un codage additif des génotypes correspondant au nombre de copies du deuxième allèle indiqué dans la colonne `alleles` du fichier de génotypes.
+
+| SNP | Allèles | Allèle dont l'effet est estimé | MAF | Effet estimé | Erreur type |
+|---|---|---|---:|---:|---:|
+| 15_17567577 | A/C | C | 0,058 | +0,228 | 0,045 |
+| 17_4062322 | T/C | C | 0,073 | +0,205 | 0,040 |
+| 7_32115284 | C/T | T | 0,062 | +0,199 | 0,043 |
+| 16_3895332 | T/G | G | 0,058 | +0,213 | 0,045 |
+| 13_32628970 | C/A | A | 0,120 | +0,169 | 0,044 |
+
+Le SNP `15_17567577`, qui présente la plus faible valeur p, possède un effet allélique estimé à +0,228 et une fréquence allélique mineure de 0,058.
+
+Selon le modèle additif utilisé, chaque copie supplémentaire de l'allèle C est associée à une augmentation estimée de 0,228 unité du ratio SDWi/SDWf, compte tenu des autres variables incluses dans le modèle.
+
+Cependant, la faible fréquence de cet allèle invite à la prudence, puisque l'estimation de son effet repose sur un nombre relativement limité de copies observées dans la population étudiée.
+
+Les cinq SNP significatifs présentent des effets estimés positifs pour le deuxième allèle codé. Ces résultats suggèrent une association avec une augmentation du ratio de biomasse aérienne entre les plantes inoculées et fertilisées.
+
+Une augmentation de ce ratio pourrait être attribuable à une meilleure croissance des plantes inoculées, à une diminution de la biomasse des plantes fertilisées ou à une combinaison de ces deux phénomènes.
+
+Il demeure donc nécessaire de distinguer les effets associés à la croissance générale de ceux spécifiquement liés à la fixation symbiotique de l'azote.
+
+### 5.6. Synthèse des résultats
+
+L'analyse GWAS réalisée avec FarmCPU a permis d'identifier cinq SNP significatifs après correction FDR, dont quatre demeurent significatifs après correction de Bonferroni.
+
+Les principaux résultats sont les suivants :
+
+- Identification de cinq marqueurs significatifs répartis sur cinq chromosomes différents.
+- Identification du signal d'association le plus important sur le chromosome 15.
+- Mise en évidence d'un marqueur supplémentaire grâce à la correction FDR.
+- Observation d'une légère inflation des statistiques de test (λ = 1,110).
+- Identification de régions génomiques d'intérêt pour la recherche de gènes candidats.
+
+La concordance de certaines associations avec les résultats de la littérature, leur sensibilité aux valeurs phénotypiques extrêmes ainsi que les pistes de validation biologique sont discutées dans les sections suivantes.
 ## 6. Du marqueur au gène candidat
 
 Le [tableau 1 de Torkamaneh et al. (2020)](https://biblio.iita.org/documents/S20ArtTorkamanehGenomewideInthomNodev.pdf-87dfdd13996e119103330f414e0f126a.pdf) situe le marqueur principal du QTL 18 à **32 115 284 pb sur le chromosome 7** pour le même ratio. Notre SNP 7_32115284 correspond exactement à cette position. Sa p ajustée BH vaut 0,00317, contre une valeur q publiée de 0,01. Les données sont issues de la même étude, donc cette concordance ne constitue pas une validation indépendante.

@@ -4,6 +4,115 @@ Quels marqueurs sont associés à la biomasse aérienne relative du soja en cond
 
 Le rapport SDWi/SDWf divise la masse sèche des parties aériennes des plantes inoculées par celle des plantes fertilisées. Un rapport de 0,8 signifie que la première représente 80 % de la seconde. Cette mesure décrit la croissance relative et ne mesure pas directement la quantité d’azote fixée.
 
+## Organisation du dépôt GitHub
+
+Ce dépôt contient l'ensemble des fichiers nécessaires à la reproduction d'une analyse d'association pangénomique (GWAS) chez le soja africain à l'aide du modèle FarmCPU et du paquet rMVP.
+
+Le projet est organisé de manière à faciliter l'accès au script d'analyse, aux données de test et aux résultats de référence.
+
+### Arborescence du dépôt
+
+```text
+BVG-7003-Devoir-3-GWAS/
+│
+├── README.md
+├── GWAS_20chr.R
+├── .gitignore
+│
+├── test/
+│   ├── geno.tsv.gz
+│   └── pheno.tsv
+│
+└── resultats_SDW_FarmCPU/
+    ├── acp.tsv
+    ├── associations.tsv
+    ├── bilan.txt
+    ├── controle.tsv
+    ├── Manhattan.png
+    ├── QQ.png
+    ├── resume.tsv
+    ├── sans_p.tsv
+    └── significatifs.tsv
+```
+
+### Description des fichiers et des répertoires
+
+| Fichier ou répertoire | Description |
+|---|---|
+| [README.md](README.md) | Guide méthodologique présentant les différentes étapes de l'analyse, de l'installation des outils à l'interprétation des résultats. |
+| [GWAS_20chr.R](GWAS_20chr.R) | Script R annoté permettant de réaliser automatiquement le prétraitement des données, le contrôle qualité, l'ACP, l'analyse GWAS, les corrections statistiques et la visualisation des résultats. |
+| [.gitignore](.gitignore) | Fichier permettant d'exclure du suivi Git les données originales téléchargées depuis Figshare. |
+| [test/](test/) | Sous-ensemble des données originales permettant de reproduire l'analyse avec un seul phénotype sur les 20 chromosomes du soja. |
+| [test/geno.tsv.gz](test/geno.tsv.gz) | Données génotypiques compressées contenant 78 453 SNP avant contrôle qualité. |
+| [test/pheno.tsv](test/pheno.tsv) | Données phénotypiques contenant les identifiants des 281 accessions et les valeurs du ratio SDWi/SDWf. |
+| [resultats_SDW_FarmCPU/](resultats_SDW_FarmCPU/) | Répertoire contenant les résultats statistiques et graphiques de référence générés par le script R. |
+
+### Organisation de l'analyse
+
+L'ensemble de l'analyse est réalisé à partir d'un seul script R, selon les étapes suivantes :
+
+```text
+Chargement des données génotypiques et phénotypiques
+                         │
+                         ▼
+           Appariement des individus
+                         │
+                         ▼
+              Contrôle de qualité
+       (MAF et données manquantes)
+                         │
+                         ▼
+    Analyse en composantes principales (ACP)
+                         │
+                         ▼
+          Analyse GWAS avec FarmCPU
+                         │
+                         ▼
+      Correction pour les tests multiples
+             (Bonferroni et FDR)
+                         │
+                         ▼
+       Identification des SNP significatifs
+                         │
+                         ▼
+          Visualisation et exportation
+              (Manhattan et QQ)
+                         │
+                         ▼
+       Interprétation statistique et biologique
+```
+
+Deux sources de données peuvent être utilisées pour réaliser l'analyse :
+
+- **Les données de test** : directement disponibles dans le répertoire `test/` du dépôt GitHub.
+- **Les données originales** : téléchargées automatiquement depuis le projet Figshare lorsque cette option est sélectionnée dans le script.
+
+Dans les deux cas, l'analyse porte sur le même caractère phénotypique (SDWi/SDWf), les 20 chromosomes du soja et le même modèle statistique (FarmCPU).
+
+> **Note :** Lorsque les données originales sont utilisées, un répertoire supplémentaire nommé `donnees/` est automatiquement créé à la racine du projet. Ce répertoire est exclu du suivi Git afin d'éviter la duplication des fichiers originaux.
+
+## Organisation du README
+
+Ce guide est structuré en dix sections afin de permettre à l'utilisateur de reproduire et de comprendre l'ensemble de la démarche analytique.
+
+| Section | Contenu |
+|---|---|
+| [1. Installer les outils](#1-installer-les-outils) | Installation de R, de RStudio, du paquet rMVP et des dépendances nécessaires. |
+| [2. Cloner le dépôt GitHub et lancer l'analyse](#2-cloner-le-dépôt-github-dans-rstudio-et-lancer-lanalyse) | Clonage du dépôt, sélection de la source des données et exécution du script R. |
+| [3. Prétraiter les données](#3-prétraiter-les-données) | Formatage des données, appariement des individus, filtration des SNP, gestion des données manquantes et génération des covariables. |
+| [4. Exécution de l'analyse GWAS avec rMVP](#4-exécution-de-lanalyse-gwas-avec-rmvp) | Justification du choix de FarmCPU, préparation des matrices, incorporation des covariables, hypothèses statistiques et corrections pour les tests multiples. |
+| [5. Visualisation et interprétation des résultats](#5-visualisation-et-interprétation-des-résultats) | Présentation et interprétation des diagrammes de Manhattan et QQ, identification des SNP significatifs et interprétation des effets alléliques. |
+| [6. Du marqueur au gène candidat](#6-du-marqueur-au-gène-candidat) | Comparaison avec les résultats de la littérature scientifique et démarche d'identification des gènes candidats. |
+| [7. Interprétation biologique, limites et pistes de validation](#7-interprétation-biologique-limites-et-pistes-de-validation) | Discussion de la signification biologique des résultats, des limites méthodologiques et des approches de validation complémentaires. |
+| [8. Adaptation du script à d'autres jeux de données](#8-adaptation-du-script-à-dautres-jeux-de-données) | Instructions permettant d'adapter le script à d'autres caractères phénotypiques, populations ou espèces. |
+| [9. Dépannage](#9-dépannage) | Identification des problèmes potentiels et propositions de solutions. |
+| [10. Utilisation de l'IA](#10-utilisation-de-lia) | Déclaration de l'utilisation de l'intelligence artificielle dans le cadre de ce travail. |
+
+Les sections 1 à 5 présentent les étapes nécessaires à la reproduction de l'analyse. Les sections 6 et 7 approfondissent l'interprétation biologique et scientifique des résultats. Les sections 8 à 10 présentent des renseignements complémentaires concernant la réutilisation du script, le dépannage et l'utilisation de l'intelligence artificielle.
+
+---
+
+
 ## 1. Installer les outils
 
 1. Télécharger [R sur le site du CRAN](https://cran.r-project.org/). Sous Windows, choisir **Download R for Windows → base** et lancer le programme d’installation. Sous macOS, choisir le fichier .pkg correspondant au processeur Apple Silicon ou Intel. Sous Linux, suivre les instructions de sa distribution.

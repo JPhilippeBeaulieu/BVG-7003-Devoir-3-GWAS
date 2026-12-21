@@ -634,14 +634,13 @@ Pour rechercher des gènes candidats à ce locus, suivre la démarche de l’art
 | Le choix du caractère et du modèle a suivi une exploration des mêmes données. Les corrections portent sur les SNP de cette analyse. | Les résultats restent exploratoires. La concordance avec l’article repose sur les mêmes données. | Fixer à l’avance les marqueurs, le caractère et le seuil de validation avant d’analyser un nouveau panel. |
 
 Pour vérifier l’hypothèse biologique, comparer des lignées portant les différents allèles dans un essai répété sous inoculation et sous fertilisation. Mesurer séparément la biomasse aérienne dans chaque traitement et la quantité d’azote issue de la fixation symbiotique. Cette comparaison aiderait à distinguer un effet sur la croissance générale d’un effet propre à la symbiose.
-
 ## 8. Adaptation du script à d'autres jeux de données
 
-Le script fourni analyse SDWi/SDWf chez le soja. Pour conserver les résultats de référence, travailler dans une copie du dossier et choisir un nouveau nom de sortie avant de cliquer sur **Source**. Les numéros de ligne ci-dessous correspondent au script fourni.
+Le script fourni analyse SDWi/SDWf chez le soja. Pour conserver les résultats de référence, travailler dans une copie du dossier et choisir un nouveau nom de sortie avant de cliquer sur **Source**.
 
 ### Choisir un autre phénotype dans les données Figshare
 
-Par exemple, pour analyser le nombre de nodules (NN) sur les mêmes 20 chromosomes, remplacer les instructions correspondantes aux lignes 31, 36, 57 et 65 par celles-ci, chacune à son emplacement.
+Par exemple, pour analyser le nombre de nodules (NN) sur les mêmes 20 chromosomes, remplacer les instructions commençant par `trait <-`, `utiliser_test <-`, `p <- lire(` et `racine <-` par celles-ci, chacune à son emplacement.
 
 ```r
 trait <- "NN"
@@ -661,7 +660,7 @@ Préparer deux fichiers texte séparés par des tabulations avec une ligne d’e
 | `phenotypes.tsv` | Une ligne par individu, une colonne `Sample` contenant un identifiant unique et une colonne numérique `Hauteur` pour cet exemple. Écrire les valeurs absentes sous la forme `NA`. |
 | `genotypes.hmp.txt` | HapMap avec 11 colonnes descriptives, dont les quatre premières sont `rs#`, `alleles`, `chrom` et `pos`, puis une colonne par individu. Les en-têtes de ces colonnes doivent correspondre aux identifiants de `Sample`. |
 
-Pour cet exemple, remplacer le bloc d’importation des lignes 31 à 65, depuis `trait <-` jusqu’à `racine <-` inclusivement, par le bloc suivant. Conserver la fonction `analyser` qui vient ensuite.
+Pour cet exemple, remplacer le bloc d’importation depuis `trait <-` jusqu’à `racine <-` inclusivement, par le bloc suivant. Conserver la fonction `analyser` qui vient ensuite.
 
 ```r
 trait <- "Hauteur"
@@ -689,6 +688,7 @@ racine <- file.path(base_script, "resultats_Hauteur_FarmCPU")
 - **Chromosomes.** Le graphique utilise des numéros entiers consécutifs commençant à 1. Pour une espèce à 10 chromosomes, vérifier leur numérotation et remplacer `1:20` par `1:10` dans le contrôle de `carte$CHR`. Si les noms sont textuels ou discontinus, les recoder et conserver la table de correspondance. Vérifier que les positions sont en paires de bases et uniques sur chaque chromosome.
 - **Qualité et structure.** La ligne contenant `MAF>=0.05` fixe aussi la proportion maximale d’appels manquants à 10 %. Conserver le seuil de MAF du devoir. Pour un autre projet, justifier les seuils et le nombre d’axes d’ACP. Pour changer ce nombre, modifier ensemble les indices `1:3` du calcul et du nommage des composantes.
 - **Validation.** Contrôler l’effectif, le nombre de SNP retenus et les taux de données manquantes dans `bilan.txt` et `controle.tsv`. Examiner le QQ avant d’interpréter les associations. Les effectifs et les cinq SNP présentés dans ce guide concernent uniquement SDWi/SDWf dans le jeu de référence.
+
 
 ## 9. Dépannage
 

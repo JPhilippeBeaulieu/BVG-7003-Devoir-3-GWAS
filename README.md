@@ -106,14 +106,130 @@ RStudio affiche les deux figures dans **Plots**. Utiliser la flèche de retour p
 4. **Filtrer les SNP.** Diviser le dosage moyen observé par deux pour obtenir la fréquence f du second allèle. Calculer la fréquence de l’allèle minoritaire, MAF = min(f, 1 − f). Écarter les SNP de MAF inférieure à 0,05 ou ayant plus de 10 % d’appels manquants. Le deuxième seuil est un choix de cette analyse. Imputer les appels manquants restants par la moyenne du SNP. Ici, aucune imputation n’a été nécessaire. Le [contrôle par marqueur](resultats_SDW_FarmCPU/controle.tsv) indique la décision dans la colonne garde.
 5. **Calculer les covariables.** Transposer les dosages pour obtenir une ligne par individu. Centrer et réduire chaque marqueur, puis diagonaliser la matrice des produits scalaires entre individus. Les [scores PC1, PC2 et PC3](resultats_SDW_FarmCPU/acp.tsv) résument les principaux axes de variation génétique et servent à ajuster la structure de population.
 
-## 4. Exécuter FarmCPU dans rMVP
+## 4. Exécution de l'analyse GWAS avec rMVP
 
-**Pourquoi FarmCPU ?** Plusieurs régions du génome pourraient contribuer à la croissance de la plante. FarmCPU permet de tester chaque SNP en tenant compte de marqueurs sélectionnés au fil des itérations. Les trois axes de l’ACP servent à limiter les associations attribuables à des différences d’ascendance entre groupes de soja. Ce choix permet aussi de comparer les résultats à ceux de Torkamaneh et al., qui ont utilisé FarmCPU parmi leurs méthodes.
+### 4.1. Choix et justification du modèle statistique
 
-Le bloc suivant est déjà inclus dans le script. Les objets sont créés lors du prétraitement.
+Le modèle FarmCPU (*Fixed and Random Model Circulating Probability Unification*) a été retenu pour réaliser l'analyse d'association pangénomique (GWAS).
+
+Le caractère étudié, soit le rapport entre la masse sèche des parties aériennes des plantes inoculées et celle des plantes fertilisées (SDWi/SDWf), est un caractère quantitatif potentiellement polygénique, dont la variation pourrait être influencée par plusieurs régions du génome.
+
+Développé par Liu et al. (2016), FarmCPU est une approche multilocus reposant sur une procédure itérative alternant entre deux modèles statistiques complémentaires :
+
+- **Un modèle à effets fixes (Fixed Effect Model, FEM)** : teste les associations entre les marqueurs génétiques et le caractère phénotypique en intégrant certains marqueurs associés comme covariables.
+- **Un modèle à effets aléatoires (Random Effect Model, REM)** : optimise la sélection des marqueurs utilisés comme covariables, appelés pseudo-QTN (*Quantitative Trait Nucleotides*).
+
+Cette procédure vise à améliorer la puissance de détection des associations génétiques tout en limitant les faux positifs associés aux facteurs de confusion génétique.
+
+Le choix de FarmCPU repose sur les éléments suivants :
+
+- Sa capacité à analyser des caractères quantitatifs potentiellement polygéniques.
+- Son approche multilocus permettant de tenir compte simultanément de plusieurs régions génomiques.
+- Sa capacité à limiter certains effets de confusion liés à la structure génétique et à la parenté entre les individus.
+- Sa disponibilité dans le paquet rMVP.
+- Son utilisation dans l'article scientifique de Torkamaneh et al. (2020), ce qui facilite la comparaison avec les résultats publiés.
+
+L'intégration des trois premières composantes principales de l'ACP permet également de tenir compte de la structure génétique de la population et de réduire le risque d'associations attribuables à des différences d'ascendance entre les accessions de soja.
+
+Le choix de ce modèle a été effectué à la suite d'une exploration préalable des données. Les résultats doivent donc être interprétés dans un contexte exploratoire.
+
+**Références méthodologiques**
+
+- Liu et al. (2016). [Iterative Usage of Fixed and Random Effect Models for Powerful and Efficient Genome-Wide Association Studies](https://doi.org/10.1371/journal.pgen.1005767). *PLOS Genetics*.
+- Torkamaneh et al. (2020). [Genome-wide association analyses reveal the genetic basis of biomass accumulation under symbiotic nitrogen fixation in African soybean](https://doi.org/10.1007/s00122-019-03499-7). *Theoretical and Applied Genetics*.
+
+### 4.2. Préparation des données pour rMVP
+
+À la suite du contrôle qualité, les données génotypiques et phénotypiques sont préparées afin de respecter les formats attendus par le paquet rMVP.
+
+Les données utilisées pour l'analyse sont les suivantes :
+
+| Objet R | Description | Dimensions |
+|---|---|---|
+| `p` | Tableau contenant les identifiants et les données phénotypiques | 259 individus |
+| `X` | Matrice des génotypes après filtration | 259 × 36 481 |
+| `carte` | Carte génétique contenant les identifiants, chromosomes et positions physiques des SNP | 36 481 × 3 |
+| `pc` | Matrice des trois premières composantes principales | 259 × 3 |
+| `geno` | Matrice des génotypes convertie au format `big.matrix` | 259 × 36 481 |
+
+Il est essentiel que l'ordre des individus soit identique dans les données phénotypiques, la matrice des génotypes et la matrice des covariables.
+
+De même, l'ordre des marqueurs dans la carte génétique doit correspondre à celui des colonnes de la matrice des génotypes.
+
+### 4.3. Conversion de la matrice des génotypes
+
+Le paquet `bigmemory` permet de convertir la matrice des génotypes dans un format compatible avec rMVP.
 
 ```r
 geno <- as.big.matrix(X, type = "double")
+```
+
+Cette conversion permet de manipuler efficacement les données génotypiques et d'utiliser les fonctions d'analyse du paquet rMVP.
+
+Les génotypes sont codés selon un modèle additif :
+
+| Valeur | Interprétation |
+|---|---|
+| 0 | Homozygote pour le premier allèle |
+| 1 | Hétérozygote |
+| 2 | Homozygote pour le deuxième allèle |
+
+Les éventuelles données manquantes sont préalablement imputées à l'aide du dosage moyen du marqueur après filtration.
+
+### 4.4. Incorporation des covariables
+
+La structure de population constitue une source potentielle de confusion dans les études d'association pangénomique.
+
+Lorsque certaines accessions présentent une ascendance génétique commune, elles peuvent partager des caractéristiques génotypiques et phénotypiques indépendamment d'une relation causale entre les marqueurs étudiés et le caractère d'intérêt.
+
+Afin de limiter ce phénomène, les trois premières composantes principales obtenues à partir de l'analyse en composantes principales (ACP) sont intégrées au modèle FarmCPU comme covariables.
+
+```r
+X <- t(G)
+Z <- scale(X)
+
+eig <- eigen(tcrossprod(Z), symmetric = TRUE)
+
+pc <- sweep(
+  eig$vectors[, 1:3],
+  2,
+  sqrt(eig$values[1:3]),
+  "*"
+)
+
+colnames(pc) <- paste0("PC", 1:3)
+```
+
+Les différentes étapes sont les suivantes :
+
+1. Transposition de la matrice des génotypes afin de placer les individus en lignes et les marqueurs en colonnes.
+2. Centrage et réduction des données génotypiques.
+3. Calcul de la matrice des produits scalaires entre les individus.
+4. Décomposition en valeurs propres et vecteurs propres.
+5. Extraction des scores des trois premières composantes principales.
+
+Les composantes principales sont ensuite incorporées à l'analyse GWAS à l'aide du paramètre `CV.FarmCPU`.
+
+Le choix de trois composantes principales constitue un compromis méthodologique visant à prendre en compte les principaux axes de variation génétique tout en limitant le nombre de covariables introduites dans le modèle.
+
+Les résultats de l'ACP sont disponibles dans le fichier suivant :
+
+- [Matrice des composantes principales](resultats_SDW_FarmCPU/acp.tsv)
+
+### 4.5. Exécution du modèle FarmCPU
+
+L'analyse GWAS est réalisée à l'aide de la fonction `MVP()` du paquet rMVP.
+
+Les paramètres définissant le caractère étudié et le modèle statistique sont les suivants :
+
+```r
+trait <- "SDW_ratio"
+mod <- "FarmCPU"
+```
+
+Le bloc de code suivant permet ensuite de réaliser l'analyse d'association :
+
+```r
 fit <- MVP(
   phe = as.data.frame(p[, c("ID", trait), with = FALSE]),
   geno = geno,
@@ -125,10 +241,143 @@ fit <- MVP(
 )
 ```
 
-- **phe** contient l’identifiant et le phénotype SDW_ratio. **geno** contient les dosages des 259 individus pour 36 481 SNP.
-- **map** donne le nom, le chromosome et la position en paires de bases de chaque SNP dans le même ordre que les colonnes de geno.
-- **mod** vaut FarmCPU. Le modèle alterne entre des tests à effets fixes et la sélection de marqueurs associés servant de covariables. **CV.FarmCPU** ajoute les trois axes d’ACP.
-- Le script extrait les effets, erreurs types et valeurs p de `fit$farmcpu.results`, vérifie l’ordre des SNP puis produit ses propres tableaux et figures.
+#### Description des paramètres
+
+| Paramètre | Description |
+|---|---|
+| `phe` | Tableau contenant les identifiants des individus et les valeurs du caractère phénotypique SDWi/SDWf |
+| `geno` | Matrice des génotypes au format `big.matrix` |
+| `map` | Carte génétique contenant les identifiants des SNP, les chromosomes et les positions physiques |
+| `method` | Modèle statistique utilisé pour l'analyse GWAS, soit FarmCPU |
+| `CV.FarmCPU` | Matrice des trois composantes principales utilisées comme covariables |
+| `ncpus` | Nombre de processeurs utilisés pour les calculs, fixé à 1 |
+| `file.output` | Désactivation de la génération automatique des fichiers de sortie de rMVP afin de personnaliser les résultats et les graphiques |
+
+L'analyse est réalisée simultanément à l'échelle des 20 chromosomes du soja pour un seul caractère phénotypique.
+
+### 4.6. Hypothèses statistiques
+
+Pour chaque marqueur génétique analysé, les hypothèses statistiques suivantes sont évaluées :
+
+- **Hypothèse nulle (H₀)** : le marqueur génétique ne présente aucune association avec le caractère phénotypique étudié, compte tenu des covariables incluses dans le modèle.
+- **Hypothèse alternative (H₁)** : le marqueur génétique présente une association avec le caractère phénotypique étudié, compte tenu des covariables incluses dans le modèle.
+
+Ces hypothèses peuvent être représentées mathématiquement de la manière suivante :
+
+$$
+H_0 : \beta_{SNP} = 0
+$$
+
+$$
+H_1 : \beta_{SNP} \neq 0
+$$
+
+où $\beta_{SNP}$ représente l'effet allélique estimé du marqueur génétique sur le caractère phénotypique.
+
+Une faible valeur p indique que les observations sont peu compatibles avec l'hypothèse nulle, sous les hypothèses du modèle statistique utilisé.
+
+Une association statistiquement significative ne démontre toutefois pas nécessairement une relation causale entre le marqueur génétique et le caractère étudié.
+
+### 4.7. Extraction des résultats
+
+Les résultats du modèle FarmCPU sont extraits de l'objet `fit` généré par la fonction `MVP()`.
+
+```r
+r <- as.data.table(fit$farmcpu.results)
+
+setnames(r, c("effet", "erreur_type", "P"))
+
+r <- cbind(
+  qc[garde == TRUE, .(SNP, CHR, BP, alleles, MAF)],
+  r
+)
+```
+
+Les résultats statistiques sont ensuite associés aux informations génomiques de chaque marqueur.
+
+| Variable | Description |
+|---|---|
+| `SNP` | Identifiant du marqueur génétique |
+| `CHR` | Numéro du chromosome |
+| `BP` | Position physique du marqueur en paires de bases |
+| `alleles` | Allèles observés pour le marqueur |
+| `MAF` | Fréquence de l'allèle mineur |
+| `effet` | Effet estimé d'une copie supplémentaire du deuxième allèle |
+| `erreur_type` | Erreur type associée à l'effet estimé |
+| `P` | Valeur p brute du test d'association |
+
+Les marqueurs présentant une valeur p non finie sont identifiés et enregistrés séparément afin d'assurer la traçabilité des résultats.
+
+### 4.8. Correction pour les tests multiples
+
+La réalisation simultanée de plusieurs milliers de tests statistiques augmente le risque d'obtenir des associations significatives par hasard.
+
+Deux méthodes de correction pour les tests multiples sont donc appliquées aux valeurs p obtenues avec FarmCPU.
+
+```r
+total <- nrow(r)
+
+r <- r[is.finite(P)]
+
+seuil <- 0.05 / total
+
+r[, P_Bonferroni := p.adjust(
+  P,
+  method = "bonferroni",
+  n = total
+)]
+
+r[, P_FDR_BH := p.adjust(
+  P,
+  method = "BH",
+  n = total
+)]
+
+r[, bonf := P_Bonferroni <= 0.05]
+
+r[, fdr := P_FDR_BH <= 0.05]
+```
+
+| Méthode | Objectif | Seuil de significativité |
+|---|---|---|
+| Bonferroni | Contrôler la probabilité d'obtenir au moins un faux positif parmi l'ensemble des tests | Valeur p ajustée ≤ 0,05 |
+| Benjamini-Hochberg (FDR) | Contrôler la proportion moyenne de fausses découvertes parmi les associations déclarées significatives | Valeur p ajustée ≤ 0,05 |
+
+La correction de Bonferroni est généralement plus conservatrice que la correction FDR.
+
+L'utilisation conjointe de ces deux approches permet d'évaluer l'influence du niveau de contrôle des erreurs statistiques sur le nombre d'associations génétiques détectées.
+
+Les deux corrections sont appliquées indépendamment aux résultats d'une seule et même analyse GWAS.
+
+### 4.9. Exportation des résultats
+
+Les résultats de l'analyse sont automatiquement enregistrés dans le dossier `resultats_SDW_FarmCPU/`.
+
+```r
+sauver(r[order(P)], "associations.tsv")
+
+sauver(
+  r[bonf | fdr][order(P)],
+  "significatifs.tsv"
+)
+```
+
+Les fichiers suivants sont générés lors de l'exécution du script :
+
+| Fichier | Contenu |
+|---|---|
+| [controle.tsv](resultats_SDW_FarmCPU/controle.tsv) | Résultats du contrôle qualité des marqueurs génétiques |
+| [acp.tsv](resultats_SDW_FarmCPU/acp.tsv) | Scores des trois premières composantes principales |
+| [associations.tsv](resultats_SDW_FarmCPU/associations.tsv) | Résultats des tests d'association présentant une valeur p valide |
+| [significatifs.tsv](resultats_SDW_FarmCPU/significatifs.tsv) | SNP significatifs après correction de Bonferroni ou FDR |
+| [sans_p.tsv](resultats_SDW_FarmCPU/sans_p.tsv) | Marqueurs présentant une valeur p non finie |
+| [resume.tsv](resultats_SDW_FarmCPU/resume.tsv) | Résumé des paramètres et des résultats statistiques |
+| [bilan.txt](resultats_SDW_FarmCPU/bilan.txt) | Bilan de l'analyse et versions des logiciels et paquets utilisés |
+| [Manhattan.png](resultats_SDW_FarmCPU/Manhattan.png) | Diagramme de Manhattan |
+| [QQ.png](resultats_SDW_FarmCPU/QQ.png) | Diagramme quantile-quantile |
+
+> **Note :** Les blocs de code présentés dans cette section sont extraits ou adaptés du script `GWAS_20chr.R` afin d'expliquer les différentes étapes de l'analyse. L'exécution complète du script permet de réaliser automatiquement l'ensemble de ces opérations.
+
 
 ## 5. Visualisation et interprétation des résultats
 

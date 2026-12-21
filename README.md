@@ -38,6 +38,37 @@ Si le dépôt est déjà cloné, passer directement à [Ouvrir le script](#ouvri
 
 **Si Git est indisponible**, installer [Git](https://git-scm.com/downloads), puis redémarrer RStudio. Si nécessaire, vérifier que le chemin **Git executable** pointe vers Git dans **Tools → Global Options → Git/SVN**. Consulter le [guide de Posit sur le contrôle de version](https://docs.posit.co/ide/user/ide/guide/tools/version-control.html).
 
+### Méthode 2 — Cloner le dépôt à partir du terminal
+
+Il est également possible de cloner le dépôt directement à partir du terminal, à condition que [Git](https://git-scm.com/downloads) soit installé sur votre ordinateur.
+
+1. Ouvrir le terminal et se placer dans le répertoire où vous souhaitez enregistrer le projet.
+
+2. Cloner le dépôt GitHub avec la commande suivante :
+
+```bash
+git clone https://github.com/JPhilippeBeaulieu/BVG-7003-Devoir-3-GWAS.git
+```
+
+3. Accéder au répertoire du projet :
+
+```bash
+cd BVG-7003-Devoir-3-GWAS
+```
+
+4. Ouvrir le fichier `GWAS_20chr.R` dans RStudio et cliquer sur **Source** pour lancer l'analyse.
+
+Il est également possible d'exécuter directement le script depuis le terminal avec la commande suivante :
+
+```bash
+Rscript GWAS_20chr.R
+```
+
+Les résultats seront automatiquement enregistrés dans le dossier `resultats_SDW_FarmCPU/`, situé à la racine du projet.
+
+> **Note :** Le clonage du dépôt permet de récupérer l'ensemble des fichiers nécessaires à la reproduction de l'analyse, notamment le script R, les données de test, le README et les résultats de référence.
+
+
 ### Ouvrir le script
 
 Dans l’onglet **Files**, cliquer sur [GWAS_20chr.R](GWAS_20chr.R) à la racine du projet. Pour reprendre le travail plus tard, ouvrir le fichier `.Rproj` créé lors du clonage. Le script repère le dossier `test/` à côté du fichier R sans appel à `setwd()`.
